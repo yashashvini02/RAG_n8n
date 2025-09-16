@@ -1,0 +1,404 @@
+{
+  "name": "RAG workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1lp2HXfTMt-C60HorsdeeC5tIOG0w487Z",
+          "mode": "list",
+          "cachedResultName": "faq",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1lp2HXfTMt-C60HorsdeeC5tIOG0w487Z"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2640,
+        48
+      ],
+      "id": "157a96c7-2d00-4142-b235-9a02b6d7ebac",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D9YpeaYPtvmb7TYK",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -2400,
+        48
+      ],
+      "id": "6719d5a8-b077-4b5b-b051-ba21ae315ce3",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "D9YpeaYPtvmb7TYK",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "daa1",
+          "mode": "list",
+          "cachedResultName": "daa1"
+        },
+        "options": {
+          "pineconeNamespace": "faq"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -2048,
+        48
+      ],
+      "id": "b584e049-f30d-43f2-9b35-1c1e0e0dc17c",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "87GzhqWYmNJVVc8O",
+          "name": "PineconeApi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -2080,
+        304
+      ],
+      "id": "555ad98a-078b-4031-90ab-6176effd7c98",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RuraXaSTKpPPJQFp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -1920,
+        288
+      ],
+      "id": "d19556ad-ec0b-4f1c-b5fc-c68cf10bad84",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "allowFileUploads": true,
+          "inputPlaceholder": ""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1344,
+        288
+      ],
+      "id": "620107ee-e08e-4ea8-927b-9466bacc51be",
+      "name": "When chat message received",
+      "webhookId": "c0c434d7-0e90-44b5-a60c-c7ad978fc511"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\n {{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a helpful assistant after getting the information from the pinecore you need to anlyze the answer and make it simple and clear and give the output"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1112,
+        -80
+      ],
+      "id": "fdf3b899-1998-43ce-b8f2-ed7a099f8619",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1104,
+        320
+      ],
+      "id": "b10fe104-a3d6-4b71-9d73-57edc12b7f78",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RuraXaSTKpPPJQFp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Call this tool to access the DESIGN AND ANALYSIS FOR ALGORITHM and get the info from database daa\n",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "daa1",
+          "mode": "list",
+          "cachedResultName": "daa1"
+        },
+        "options": {
+          "pineconeNamespace": "faq"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        -816,
+        144
+      ],
+      "id": "54bbde65-7522-4873-9ac7-5546ec4aee97",
+      "name": "Pinecone Vector Store1",
+      "credentials": {
+        "pineconeApi": {
+          "id": "87GzhqWYmNJVVc8O",
+          "name": "PineconeApi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -704,
+        352
+      ],
+      "id": "9f6dceb7-19f9-49ac-8377-f1d8fadc6e48",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "RuraXaSTKpPPJQFp",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        -1920,
+        544
+      ],
+      "id": "efcc7708-526d-4adb-8192-d0f55d151130",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -1008,
+        176
+      ],
+      "id": "3bd4ffd5-c935-4668-a198-50376610920f",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "content": "### 📂 File Processing Workflow\n\n1. **File Upload**  \n   - A file is uploaded into the designated folder.\n\n2. **Chunking**  \n   - The uploaded file is split into smaller **chunks** for efficient processing.\n\n3. **Embedding**  \n   - Each chunk is converted into a **vector representation** using an embedding model.\n\n4. **Indexing in Pinecone**  \n   - The generated vectors are stored as **indexes** in **Pinecone**, enabling fast and scalable semantic search.\n"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2496,
+        336
+      ],
+      "typeVersion": 1,
+      "id": "3cdc3a70-0dfe-4a4b-9afc-b6fbac0c4aa4",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Here the rag happens\n"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1472,
+        -16
+      ],
+      "typeVersion": 1,
+      "id": "9fc9f836-a556-4df1-96c2-72c3db848984",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d5d1d822-4ba4-4daf-9174-0c6d17a3c53c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9a6bc24730f47c56431f5a1d4a4912fae9630cac10382e1ec485a44157a52b5e"
+  },
+  "id": "ZHn0KcinUgqX5bXS",
+  "tags": []
+}
